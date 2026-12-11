@@ -16,11 +16,34 @@
       "title": "Vertical Development",
       "source": "https://github.com/Integral-Productivity/vertical-development-ontology",
       "listed": false
+    },
+    "/panarchy/": {
+      "repo": "panarchy-ontology",
+      "mode": "project-site",
+      "turtle": "/panarchy.ttl",
+      "title": "Panarchy and adaptive cycles",
+      "source": "https://github.com/Integral-Productivity/panarchy-ontology",
+      "listed": false
+    },
+    "/holarchy/": {
+      "repo": "holarchy-ontology",
+      "mode": "project-site",
+      "turtle": "/holarchy.ttl",
+      "title": "Holarchy",
+      "source": "https://github.com/Integral-Productivity/holarchy-ontology",
+      "listed": false
+    },
+    "/mappings/": {
+      "repo": "ontology-mappings",
+      "mode": "project-site",
+      "turtle": "/mappings.ttl",
+      "title": "Mappings between vocabularies",
+      "source": "https://github.com/Integral-Productivity/ontology-mappings",
+      "listed": false
     }
   },
   "reserved": [
     "/holacracy/",
-    "/tpd/",
-    "/mappings/"
+    "/tpd/"
   ]
 }
