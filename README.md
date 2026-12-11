@@ -11,7 +11,10 @@ worker.js          ontology-router Cloudflare Worker: routing + content negotiat
 build.py           inlines registry.json into worker.js → deployable script
 build_site.py      renders the landing page (/) from registry.json
 smoke.py           live acceptance checks against the domain
-tests/             Worker routing tests (node --test), run on every PR
+reuse/             hub-owned reuse data served at /reuse/ (ADR-0005):
+                   index.json (Reuse Report index), floor-labels.json (saved label list),
+                   reports/ (standalone Reuse Reports)
+tests/             Worker routing tests (node --test) and reuse-file tests (pytest), run on every PR
 docs/adr/          decisions; ADR-0001 records the move from metawork-ontology
 ```
 
@@ -56,6 +59,9 @@ record; apply edits with
   `integralproductivity.com`).
 - `pages.yml` — the landing page. Pages source: GitHub Actions; custom domain
   `ontology.integralproductivity.com`, Enforce HTTPS on.
+- `floor-labels.yml` — weekly rebuild of `reuse/floor-labels.json` with
+  `ontology-tooling floor-labels`; opens a pull request when terms change and
+  an issue when a source cannot be read (ADR-0005).
 - `smoke.yml` — daily and on demand; the acceptance checks from
   [metawork-ontology#1](https://github.com/Integral-Productivity/metawork-ontology/issues/1),
   run for every prefix in `registry.json` (ADR-0004). Routing and 303

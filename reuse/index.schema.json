@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ontology.integralproductivity.com/reuse/index.schema.json",
+  "title": "Reuse Report index",
+  "description": "One entry per term searched in a Reuse Report. Entries are written by `ontology-tooling reuse-index-entry` (ADR-0005).",
+  "type": "object",
+  "required": ["entries"],
+  "properties": {
+    "$comment": {"type": "string"},
+    "entries": {"type": "array", "items": {"$ref": "#/$defs/entry"}}
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "entry": {
+      "type": "object",
+      "required": ["normalized_label", "label", "outcome", "matched_iri", "kind", "report", "searched_at", "prefix", "listed"],
+      "additionalProperties": false,
+      "properties": {
+        "normalized_label": {"type": "string", "minLength": 1, "description": "The label after NFKC, lowercase, trim and separator collapse (KTD11)."},
+        "label": {"type": "string", "minLength": 1},
+        "outcome": {"enum": ["reuse", "extend", "none_found"]},
+        "matched_iri": {"type": ["string", "null"], "format": "iri"},
+        "kind": {"type": ["string", "null"], "description": "The matched term's kind, such as owl:Class or skos:Concept."},
+        "report": {"type": "string", "pattern": "^https://", "description": "Where the Reuse Report is published."},
+        "searched_at": {"type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$"},
+        "prefix": {"type": ["string", "null"], "pattern": "^/[a-z0-9-]+/$", "description": "The hub prefix of the ontology the report belongs to; null for a standalone report in reuse/reports/."},
+        "listed": {"const": true, "description": "Always true here: entries of a listed: false prefix are withheld."}
+      },
+      "if": {"properties": {"outcome": {"enum": ["reuse", "extend"]}}},
+      "then": {"properties": {"matched_iri": {"type": "string"}}},
+      "else": {"properties": {"matched_iri": {"type": "null"}}}
+    }
+  }
+}

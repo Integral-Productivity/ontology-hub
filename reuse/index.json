@@ -1,0 +1,4 @@
+{
+ "$comment": "One entry per searched term, pointing at its Reuse Report (ADR-0005). Written by `ontology-tooling reuse-index-entry`; do not edit by hand. Public: entries for a listed: false prefix are withheld until that ontology is public.",
+ "entries": []
+}
