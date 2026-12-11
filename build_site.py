@@ -7,7 +7,8 @@ Worker to its own repository, so this site only serves paths no ontology owns:
   ├── CNAME          ontology.integralproductivity.com (informational; Actions deploys ignore it)
   ├── .nojekyll
   ├── index.html     list of published ontologies, generated from registry.json
-  └── 404.html
+  ├── 404.html
+  └── reuse/*.json   hub-owned reuse data, copied as committed (ADR-0005)
 
 Usage: python build_site.py [out_dir]
 """
@@ -73,6 +74,10 @@ def build(out: Path) -> None:
     (out / ".nojekyll").write_text("")
     (out / "index.html").write_text(root_page(registry), encoding="utf-8")
     (out / "404.html").write_text(not_found_page(), encoding="utf-8")
+    reuse = out / "reuse"
+    reuse.mkdir()
+    for f in sorted((HERE / "reuse").glob("*.json")):
+        shutil.copyfile(f, reuse / f.name)
 
 
 if __name__ == "__main__":

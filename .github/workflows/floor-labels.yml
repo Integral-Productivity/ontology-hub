@@ -1,0 +1,97 @@
+# Weekly rebuild of reuse/floor-labels.json (ADR-0005).
+#
+# Builds the label list from the 12 floor vocabularies and every listed hub
+# ontology with `ontology-tooling floor-labels`. When the terms or sources
+# changed (dates alone do not count), it opens a pull request. When a source
+# cannot be read, the run fails, the committed list stays as it is, and an
+# issue names the source.
+name: floor-labels
+
+on:
+  schedule:
+    - cron: "17 6 * * 1" # Mondays 06:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+  actions: write
+
+concurrency:
+  group: floor-labels
+  cancel-in-progress: false
+
+env:
+  TOOLING: "ontology-tooling @ git+https://github.com/Integral-Productivity/ontology-tooling@v0.4.0"
+  BRANCH: bot/floor-labels
+  ISSUE_TITLE: "floor-labels: weekly rebuild failed"
+
+jobs:
+  rebuild:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - run: pip install "$TOOLING"
+
+      - name: Build the floor label list
+        id: build
+        run: |
+          set -o pipefail
+          ontology-tooling floor-labels --registry registry.json --out /tmp/floor-labels.json 2>&1 | tee /tmp/floor-labels.log
+
+      - name: Did the terms or sources change?
+        id: diff
+        run: |
+          python - <<'PY'
+          import json, os
+          def strip(d):
+              return {"terms": d["terms"],
+                      "sources": [{k: v for k, v in s.items() if k != "fetched_at"} for s in d["sources"]]}
+          old = json.load(open("reuse/floor-labels.json"))
+          new = json.load(open("/tmp/floor-labels.json"))
+          changed = strip(old) != strip(new)
+          print("changed" if changed else "unchanged")
+          with open(os.environ["GITHUB_OUTPUT"], "a") as out:
+              out.write(f"changed={str(changed).lower()}\n")
+          PY
+
+      - name: Open a pull request
+        if: steps.diff.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp /tmp/floor-labels.json reuse/floor-labels.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -C "$BRANCH"
+          git add reuse/floor-labels.json
+          git commit -m "chore(reuse): rebuild floor-labels.json"
+          git push --force -u origin "$BRANCH"
+          summary=$(tail -n 1 /tmp/floor-labels.log)
+          if [ -z "$(gh pr list --head "$BRANCH" --state open --json number --jq '.[].number')" ]; then
+            gh pr create --head "$BRANCH" --title "chore(reuse): rebuild floor-labels.json" \
+              --body "Weekly rebuild by \`floor-labels.yml\` (ADR-0005). The terms or sources changed. ${summary}"
+          fi
+          # A pull request opened with GITHUB_TOKEN does not start other workflows;
+          # a dispatch does, so the required validate check runs on this commit.
+          gh workflow run validate.yml --ref "$BRANCH"
+
+      - name: Open an issue on failure
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          body="The weekly floor-labels rebuild failed. The committed reuse/floor-labels.json was kept.
+          Run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+
+          $(grep -E ': (could not|no terms)' /tmp/floor-labels.log 2>/dev/null || tail -n 5 /tmp/floor-labels.log 2>/dev/null)"
+          existing=$(gh issue list --state open --search "in:title \"$ISSUE_TITLE\"" --json number --jq '.[0].number')
+          if [ -n "$existing" ]; then
+            gh issue comment "$existing" --body "$body"
+          else
+            gh issue create --title "$ISSUE_TITLE" --body "$body"
+          fi
